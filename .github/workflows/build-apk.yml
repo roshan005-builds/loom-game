@@ -31,13 +31,14 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Configure Godot Android Settings & Keystore
+      - name: Configure Godot Android Settings & Gradle Template
         run: |
-          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.config/godot" loom/android/build
+          unzip -q "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d loom/android/build
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           JAVA_P="${JAVA_HOME_17_X64:-$JAVA_HOME}"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_P" "$SDK" "$HOME" > "$HOME/.config/godot/editor_settings-4.3.tres"
-          printf '\nkeystore/debug="%s/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="%s/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' "$HOME" "$HOME" >> loom/export_presets.cfg
+          printf '\ngradle_build/use_gradle_build=true\ngradle_build/export_format=0\ngradle_build/min_sdk="21"\ngradle_build/target_sdk="34"\nkeystore/debug="%s/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="%s/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' "$HOME" "$HOME" >> loom/export_presets.cfg
 
       - name: Import Godot project resources
         run: |
