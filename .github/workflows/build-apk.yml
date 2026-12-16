@@ -24,9 +24,21 @@ jobs:
         run: |
           export HOME=/root
           mkdir -p loom/export/android
-          ls -la /root/debug.keystore /usr/lib/android-sdk/build-tools/33.0.2/apksigner /root/.local/share/godot/export_templates/4.3.stable/android_debug.apk || true
-          godot --headless --path loom --export-pack "Android" "export/android/loom.pck" || true
-          godot --headless --path loom --export-debug "Android" "export/android/loom.apk"
+          python3 - <<PY
+          from pathlib import Path
+          p = Path("loom/export_presets.cfg")
+          t = p.read_text()
+          t += (
+              '\nkeystore/debug="/root/debug.keystore"\n'
+              'keystore/debug_user="androiddebugkey"\n'
+              'keystore/debug_password="android"\n'
+              'keystore/release="/root/debug.keystore"\n'
+              'keystore/release_user="androiddebugkey"\n'
+              'keystore/release_password="android"\n'
+          )
+          p.write_text(t)
+          PY
+          godot --headless --path loom --export-release "Android" "export/android/loom.apk"
           ls -lh loom/export/android/loom.apk
 
       - name: Upload loom.apk artifact
