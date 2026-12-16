@@ -34,15 +34,16 @@ jobs:
       - name: Configure Godot Android Editor Settings & Preset Keystore
         run: |
           mkdir -p "$HOME/.config/godot"
-          ANDROID_SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           python3 - <<PY
           import os
           from pathlib import Path
           home = os.environ["HOME"]
           sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT", "")
+          java_home = os.environ.get("JAVA_HOME_17_X64") or os.environ.get("JAVA_HOME", "")
           es = (
               '[gd_resource type="EditorSettings" format=3]\n\n'
               '[resource]\n'
+              f'export/android/java_sdk_path = "{java_home}"\n'
               f'export/android/android_sdk_path = "{sdk}"\n'
               f'export/android/debug_keystore = "{home}/.android/debug.keystore"\n'
               'export/android/debug_keystore_user = "androiddebugkey"\n'
@@ -67,8 +68,8 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p loom/export/android
-          ls -la "$HOME/.local/share/godot/export_templates/" || true
-          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          ls -la "$HOME/.local/share/godot/export_templates/4.2.2.stable/" || true
+          echo "ANDROID_HOME=${ANDROID_HOME:-} JAVA_HOME=${JAVA_HOME:-}"
           godot --headless --verbose --path loom --export-debug "Android" "export/android/loom.apk"
           ls -lh loom/export/android/loom.apk
 
