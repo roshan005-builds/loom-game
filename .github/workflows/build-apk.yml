@@ -24,8 +24,14 @@ jobs:
         run: |
           export HOME=/root
           mkdir -p loom/export/android
-          cat /root/.config/godot/editor_settings-4.3.tres || true
-          godot --headless --verbose --path loom --export-debug "Android" "export/android/loom.apk"
+          godot --headless --path loom --export-debug "Android" "export/android/loom.apk" || {
+            echo "=== Testing minimal project ==="
+            mkdir -p /tmp/tp
+            printf 'config_version=5\n[application]\nconfig/name="Test"\n' > /tmp/tp/project.godot
+            cp loom/export_presets.cfg /tmp/tp/export_presets.cfg
+            godot --headless --path /tmp/tp --export-debug "Android" "/tmp/test.apk"
+            exit 1
+          }
           ls -lh loom/export/android/loom.apk
 
       - name: Upload loom.apk artifact
