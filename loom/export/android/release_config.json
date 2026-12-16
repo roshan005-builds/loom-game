@@ -1,0 +1,11 @@
+{
+  "app_name": "LOOM",
+  "package_id": "com.atelier.loom",
+  "min_sdk": 21,
+  "target_sdk": 34,
+  "orientation": "portrait",
+  "renderer": "gl_compatibility",
+  "disabled_modules": ["3d", "physics_2d", "physics_3d", "navigation", "xr"],
+  "target_apk_size_mb": 15,
+  "offline_only": true
+}

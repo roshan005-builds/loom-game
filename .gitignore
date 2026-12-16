@@ -1,0 +1,4 @@
+loom/.godot/
+loom/export/android/*.apk
+.DS_Store
+__pycache__/

@@ -1,0 +1,94 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/daily_loom_scene.gd" id="1_dl"]
+
+[node name="DailyLoomScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dl")
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 48.0
+offset_right = -36.0
+offset_bottom = 100.0
+grow_horizontal = 2
+
+[node name="TitleLabel" type="Label" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.360784, 0.25098, 0.2, 1)
+theme_override_font_sizes/font_size = 28
+text = "Today's Loom"
+
+[node name="BackButton" type="Button" parent="Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.25098, 0.2, 1)
+theme_override_font_sizes/font_size = 22
+text = "Swatches"
+flat = true
+
+[node name="Center" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -180.0
+offset_right = 180.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="SwatchPreview" type="TextureRect" parent="Center"]
+custom_minimum_size = Vector2(256, 256)
+layout_mode = 2
+size_flags_horizontal = 4
+stretch_mode = 5
+
+[node name="StatusLabel" type="Label" parent="Center"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.360784, 0.25098, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+text = "Today's loom is ready."
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -120.0
+offset_right = -36.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 24
+
+[node name="WeaveButton" type="Button" parent="Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.627451, 0.321569, 0.301961, 1)
+theme_override_font_sizes/font_size = 24
+text = "Weave"
+flat = true
+
+[node name="ShareButton" type="Button" parent="Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.360784, 0.25098, 0.2, 1)
+theme_override_font_sizes/font_size = 24
+text = "Share Swatch"
+flat = true
