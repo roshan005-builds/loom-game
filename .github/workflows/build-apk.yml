@@ -67,7 +67,9 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p loom/export/android
-          godot --headless --path loom --export-debug "Android" "export/android/loom.apk"
+          ls -la "$HOME/.local/share/godot/export_templates/" || true
+          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          godot --headless --verbose --path loom --export-debug "Android" "export/android/loom.apk"
           ls -lh loom/export/android/loom.apk
 
       - name: Upload loom.apk artifact
