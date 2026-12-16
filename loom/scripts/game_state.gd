@@ -51,8 +51,8 @@ func _setup_audio() -> void:
 		"swatch_turn",
 		"peg_tap",
 	]
-	for clip in clip_names:
-		var path := "res://assets/sfx/%s.ogg" % clip
+	for clip: String in clip_names:
+		var path: String = "res://assets/sfx/%s.ogg" % clip
 		if ResourceLoader.exists(path):
 			var player := AudioStreamPlayer.new()
 			player.stream = load(path)
@@ -117,7 +117,7 @@ func vibrate_ms(ms: int) -> void:
 
 func load_level_data(level_num: int) -> Dictionary:
 	var clamped := clampi(level_num, 1, MAX_LEVELS)
-	var path := "res://data/levels/level_%03d.json" % clamped
+	var path: String = "res://data/levels/level_%03d.json" % clamped
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		if f != null:

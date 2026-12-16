@@ -16,7 +16,7 @@ static func generate_today_level(unlocked_level: int) -> Dictionary:
 	var grid := clampi(4 + (unlocked_level / 15), 5, 12)
 	var colors := clampi(3 + (unlocked_level / 30), 3, 6)
 	var tiers := ["must_cross", "locked_pegs", "one_directional", "adjacency", "symmetry"]
-	var tier := tiers[seed_val % tiers.size()]
+	var tier: String = tiers[seed_val % tiers.size()]
 	var data := LevelGenerator.generate_from_seed(seed_val, grid, colors, tier)
 	data["is_daily"] = true
 	return data

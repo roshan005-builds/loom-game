@@ -8,13 +8,13 @@ const SWATCH_DIR := "user://pattern_book"
 static func save_completed_swatch(level_num: int, target: Array) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SWATCH_DIR))
 	var img := render_swatch_image(target, 128, false)
-	var path := "%s/swatch_%03d.png" % [SWATCH_DIR, level_num]
+	var path: String = "%s/swatch_%03d.png" % [SWATCH_DIR, level_num]
 	img.save_png(path)
 	return path
 
 
 static func load_swatch_texture(level_num: int) -> Texture2D:
-	var path := "%s/swatch_%03d.png" % [SWATCH_DIR, level_num]
+	var path: String = "%s/swatch_%03d.png" % [SWATCH_DIR, level_num]
 	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(path)
 		if img != null:
