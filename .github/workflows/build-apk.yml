@@ -20,35 +20,24 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Generate Android Keystore
-        run: |
-          mkdir -p "$HOME/.android"
-          keytool -genkey -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
-
-      - name: Configure Godot Android Settings & Gradle Template
-        run: |
-          mkdir -p "$HOME/.config/godot" loom/android/build
-          unzip -q "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d loom/android/build
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          JAVA_P="${JAVA_HOME_17_X64:-$JAVA_HOME}"
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_P" "$SDK" "$HOME" > "$HOME/.config/godot/editor_settings-4.3.tres"
-          printf '\ngradle_build/use_gradle_build=true\ngradle_build/export_format=0\ngradle_build/min_sdk="21"\ngradle_build/target_sdk="34"\nkeystore/debug="%s/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="%s/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' "$HOME" "$HOME" >> loom/export_presets.cfg
-
       - name: Import Godot project resources
         run: |
           godot --headless --path loom --import || true
 
-      - name: Export Android APK
+      - name: Export project assets & build Android APK via Gradle
         run: |
-          mkdir -p loom/export/android
-          godot --headless --path loom --export-release "Android" "export/android/loom.apk"
-          ls -lh loom/export/android/loom.apk
+          mkdir -p loom/android/build/assets loom/export/android
+          unzip -q "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d loom/android/build
+          godot --headless --path loom --export-pack "Android" "loom.zip"
+          unzip -q -o loom/loom.zip -d loom/android/build/assets
+          cd loom/android/build
+          chmod +x gradlew
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          ./gradlew assembleDebug --no-daemon
+          APK_PATH=$(find build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Built APK: $APK_PATH"
+          cp "$APK_PATH" ../../export/android/loom.apk
+          ls -lh ../../export/android/loom.apk
 
       - name: Upload loom.apk artifact
         uses: actions/upload-artifact@v4
