@@ -15,6 +15,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Link pre-installed Godot templates & Android config
+        run: |
+          mkdir -p "$HOME/.local/share" "$HOME/.config"
+          if [ -d /root/.local/share/godot ]; then cp -r /root/.local/share/godot "$HOME/.local/share/"; fi
+          if [ -d /root/.config/godot ]; then cp -r /root/.config/godot "$HOME/.config/"; fi
+          if [ -d /root/.android ]; then cp -r /root/.android "$HOME/"; fi
+
       - name: Import Godot project resources
         run: |
           godot --headless --path loom --import || true
