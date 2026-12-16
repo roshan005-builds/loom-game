@@ -18,7 +18,10 @@ var _slide_new: Control = null
 
 func _ready() -> void:
 	GameState.scene_requested.connect(_on_scene_requested)
-	_switch_scene("swatch_book", {})
+	if GameState.unlocked_level == 1 and GameState.completed_levels.is_empty():
+		_switch_scene("loom", {"level": 1})
+	else:
+		_switch_scene("swatch_book", {})
 
 
 func _on_scene_requested(scene_name: String, params: Dictionary) -> void:

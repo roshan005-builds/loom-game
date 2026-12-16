@@ -96,6 +96,7 @@ func load_level(lvl: int) -> void:
 func _init_board_from_data() -> void:
 	if level_data.is_empty():
 		return
+	GameState.frays_remaining = GameState.MAX_FRAYS
 	logic.init_from_level(level_data)
 	selected_color = 1
 	_completed = false
@@ -168,8 +169,12 @@ func _refresh_hud() -> void:
 		dots_str += "●" if i < filled else "○"
 	_lbl_threads.text = "Threads: " + dots_str
 
-	_btn_fray.text = "Fray ×%d" % GameState.frays_remaining
-	_btn_fray.disabled = GameState.frays_remaining <= 0 or logic.pulls_history.is_empty() or _completed
+	if rem == 0 and GameState.frays_remaining <= 0 and not _completed:
+		_btn_fray.text = "Re-warp"
+		_btn_fray.disabled = false
+	else:
+		_btn_fray.text = "Fray ×%d" % GameState.frays_remaining
+		_btn_fray.disabled = GameState.frays_remaining <= 0 or logic.pulls_history.is_empty() or _completed
 
 	_btn_sound.text = "Sound: On" if GameState.sound_enabled else "Sound: Off"
 	_btn_haptics.text = "Haptics: On" if GameState.haptics_enabled else "Haptics: Off"
@@ -204,16 +209,17 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var local_pos := get_local_mouse_position()
 		if event.pressed:
-			var cell := _pos_to_cell(event.position)
+			var cell := _pos_to_cell(local_pos)
 			if cell.x >= 0:
 				_dragging = true
 				_drag_row = cell.y
 				_drag_start_col = cell.x
 				_drag_curr_col = cell.x
 				_last_crossed_col = cell.x
-				_drag_pointer_pos = event.position
-				_drag_lerp_pos = event.position
+				_drag_pointer_pos = local_pos
+				_drag_lerp_pos = local_pos
 				anim.trigger_peg_squish(_drag_row, _drag_start_col)
 				GameState.play_sfx("thread_thock")
 		else:
@@ -221,14 +227,14 @@ func _input(event: InputEvent) -> void:
 				_finish_drag()
 
 	elif event is InputEventMouseMotion and _dragging:
-		_drag_pointer_pos = event.position
-		var cell := _pos_to_cell(event.position)
-		if cell.x >= 0:
-			_drag_curr_col = cell.x
-			if _drag_curr_col != _last_crossed_col:
-				_last_crossed_col = _drag_curr_col
-				anim.trigger_peg_squish(_drag_row, _drag_curr_col)
-				GameState.play_sfx("thread_thock")
+		var local_pos := get_local_mouse_position()
+		_drag_pointer_pos = local_pos
+		var col := _x_to_col(local_pos.x)
+		_drag_curr_col = col
+		if _drag_curr_col != _last_crossed_col:
+			_last_crossed_col = _drag_curr_col
+			anim.trigger_peg_squish(_drag_row, _drag_curr_col)
+			GameState.play_sfx("thread_thock")
 
 
 func _finish_drag() -> void:
@@ -284,7 +290,13 @@ func _advance_after_complete() -> void:
 
 
 func _on_fray_pressed() -> void:
-	if GameState.frays_remaining <= 0 or _completed:
+	if _completed:
+		return
+	if logic.get_remaining_pulls() == 0 and GameState.frays_remaining <= 0:
+		GameState.play_sfx("swatch_turn")
+		load_level(level_num)
+		return
+	if GameState.frays_remaining <= 0:
 		return
 	var undone := logic.undo_fray()
 	if not undone.is_empty():
@@ -333,6 +345,14 @@ func _on_haptics_toggle() -> void:
 	_refresh_hud()
 
 
+func _x_to_col(x_pos: float) -> int:
+	var pad := 24.0
+	var inner_x := LOOM_AREA.position.x + pad
+	var inner_w := LOOM_AREA.size.x - pad * 2.0
+	var step := inner_w / float(maxi(1, logic.grid_size))
+	return clampi(int((x_pos - inner_x) / step), 0, logic.grid_size - 1)
+
+
 func _pos_to_cell(pos: Vector2) -> Vector2i:
 	var pad := 24.0
 	var inner := Rect2(LOOM_AREA.position + Vector2(pad, pad), LOOM_AREA.size - Vector2(pad * 2.0, pad * 2.0))
@@ -352,6 +372,11 @@ func _cell_center(r: int, c: int) -> Vector2:
 
 
 func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	if font != null:
+		draw_string(font, LOOM_AREA.position + Vector2(4, -10), "THE LOOM", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GameState.COLOR_WALNUT)
+		draw_string(font, TARGET_AREA.position + Vector2(2, -10), "TARGET", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GameState.COLOR_WALNUT)
+
 	# 1. Loom walnut frame
 	if _tex_frame != null:
 		draw_texture_rect(_tex_frame, LOOM_AREA, false)
@@ -399,6 +424,26 @@ func _draw() -> void:
 		if d_tex != null:
 			draw_texture_rect(d_tex, drag_rect, false)
 
+	# 3b. Active 2-frame snap-backs
+	for sn in anim.active_snaps:
+		var t := float(sn["frames_left"]) / 2.0
+		var curr_end: Vector2 = sn["end"].lerp(sn["start"], t)
+		var p_row := _cell_center(int(sn["row"]), 0).y
+		var x_a := minf(sn["start"].x, curr_end.x)
+		var x_b := maxf(sn["start"].x, curr_end.x)
+		var s_rect := Rect2(x_a, p_row - thread_h * 0.5, maxf(10.0, x_b - x_a), thread_h)
+		var s_tex: Texture2D = _tex_threads.get(int(sn["color"]), null)
+		if s_tex != null:
+			draw_texture_rect(s_tex, s_rect, false)
+
+	# 3c. Level 1 first-move stitched guide (disappears after first pull)
+	if level_num == 1 and logic.pulls_history.is_empty() and not _dragging and n >= 2:
+		var g_start := _cell_center(0, 0)
+		var g_end := _cell_center(0, n - 1)
+		draw_dashed_line(g_start, g_end, GameState.COLOR_ACCENT, 2.0, 6.0)
+		if font != null:
+			draw_string(font, LOOM_AREA.position + Vector2(24, LOOM_AREA.size.y - 8), "Drag thread across pegs", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GameState.COLOR_ACCENT)
+
 	# 4. Pegs (with 1 px squish, 1 dark "used more" peg, 1 irregular peg, locked pegs)
 	var peg_size := clampf(step * 0.38, 10.0, 22.0)
 	for r in range(n):
@@ -420,6 +465,25 @@ func _draw() -> void:
 				tex = _tex_peg_irregular
 			if tex != null:
 				draw_texture_rect(tex, p_rect, false)
+
+	# 4b. Constraint cues (must_cross ring, direction arrows, symmetry fold)
+	for mc in logic.constraints.get("must_cross", []):
+		var mc_pos := _cell_center(int(mc[0]), int(mc[1]))
+		draw_arc(mc_pos, peg_size * 0.72, 0.0, TAU, 16, GameState.COLOR_ACCENT, 1.5)
+	if font != null:
+		for rule in logic.constraints.get("direction_rules", []):
+			if rule.has("row"):
+				var rr := int(rule["row"])
+				var arrow := "▸" if str(rule.get("dir", "")) == "L2R" else "◂"
+				var r_pos := _cell_center(rr, 0)
+				draw_string(font, Vector2(LOOM_AREA.position.x + 6, r_pos.y + 5), arrow, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GameState.COLOR_ACCENT)
+	var sym := str(logic.constraints.get("symmetry", ""))
+	if sym == "vertical":
+		var mid_x := LOOM_AREA.position.x + LOOM_AREA.size.x * 0.5
+		draw_dashed_line(Vector2(mid_x, LOOM_AREA.position.y + 20), Vector2(mid_x, LOOM_AREA.position.y + LOOM_AREA.size.y - 20), Color(0.36, 0.25, 0.2, 0.35), 1.5, 5.0)
+	elif sym == "horizontal":
+		var mid_y := LOOM_AREA.position.y + LOOM_AREA.size.y * 0.5
+		draw_dashed_line(Vector2(LOOM_AREA.position.x + 20, mid_y), Vector2(LOOM_AREA.position.x + LOOM_AREA.size.x - 20, mid_y), Color(0.36, 0.25, 0.2, 0.35), 1.5, 5.0)
 
 	# 5. Fray stub one-shot sprites (8x12 px for 6 frames)
 	if _tex_fray_stub != null:
