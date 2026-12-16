@@ -24,20 +24,7 @@ jobs:
         run: |
           export HOME=/root
           mkdir -p loom/export/android
-          python3 - <<PY
-          from pathlib import Path
-          p = Path("loom/export_presets.cfg")
-          t = p.read_text()
-          t += (
-              '\nkeystore/debug="/root/debug.keystore"\n'
-              'keystore/debug_user="androiddebugkey"\n'
-              'keystore/debug_password="android"\n'
-              'keystore/release="/root/debug.keystore"\n'
-              'keystore/release_user="androiddebugkey"\n'
-              'keystore/release_password="android"\n'
-          )
-          p.write_text(t)
-          PY
+          printf '\nkeystore/debug="/root/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="/root/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' >> loom/export_presets.cfg
           godot --headless --path loom --export-release "Android" "export/android/loom.apk"
           ls -lh loom/export/android/loom.apk
 
