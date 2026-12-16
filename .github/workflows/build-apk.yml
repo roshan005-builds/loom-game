@@ -24,20 +24,59 @@ jobs:
         run: |
           godot --headless --path loom --import || true
 
-      - name: Export project assets & build Android APK via Gradle
+      - name: Export project assets & build signed Android APK
         run: |
-          mkdir -p loom/android/build/assets loom/export/android
+          mkdir -p "$HOME/.android" loom/android/build/assets loom/export/android
+          keytool -genkey -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
           unzip -q "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d loom/android/build
           godot --headless --path loom --export-pack "Android" "loom.zip"
           unzip -q -o loom/loom.zip -d loom/android/build/assets
+
+          # Set app name to LOOM and package name to com.atelier.loom
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for xml in Path("loom/android/build/res").rglob("godot_project_name_string.xml"):
+              txt = xml.read_text(encoding="utf-8")
+              txt = re.sub(r'(<string name="godot_project_name_string">)[^<]*(</string>)', r'\1LOOM\2', txt)
+              xml.write_text(txt, encoding="utf-8")
+          cfg = Path("loom/android/build/config.gradle")
+          if cfg.exists():
+              t = cfg.read_text(encoding="utf-8")
+              t = re.sub(r'applicationId\s*:\s*"[^"]+"', 'applicationId : "com.atelier.loom"', t)
+              cfg.write_text(t, encoding="utf-8")
+          PY
+
           cd loom/android/build
           chmod +x gradlew
           export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
-          ./gradlew assembleDebug --no-daemon
-          APK_PATH=$(find build/outputs/apk -name "*.apk" | head -n 1)
-          echo "Built APK: $APK_PATH"
-          cp "$APK_PATH" ../../export/android/loom.apk
-          ls -lh ../../export/android/loom.apk
+          ./gradlew assembleRelease --no-daemon
+
+          RAW_APK=$(find build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Raw APK: $RAW_APK"
+          cp "$RAW_APK" ../../export/android/loom-raw.apk
+
+          # Keep arm64-v8a only to minimize APK size, then zipalign & sign with apksigner
+          cd ../..
+          zip -d export/android/loom-raw.apk "lib/x86/*" "lib/x86_64/*" "lib/armeabi-v7a/*" || true
+
+          BUILD_TOOLS=$(ls -1d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -p -f 4 export/android/loom-raw.apk export/android/loom.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            export/android/loom.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose export/android/loom.apk
+          ls -lh export/android/loom.apk
 
       - name: Upload loom.apk artifact
         uses: actions/upload-artifact@v4

@@ -1,4 +1,6 @@
 loom/.godot/
 loom/export/android/*.apk
+loom-android-apk/
+*.apk
 .DS_Store
 __pycache__/
