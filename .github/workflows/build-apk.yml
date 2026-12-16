@@ -53,6 +53,10 @@ jobs:
 
           preset_path = Path("loom/export_presets.cfg")
           txt = preset_path.read_text()
+          txt = txt.replace(
+              'custom_template/debug=""',
+              f'custom_template/debug="{home}/.local/share/godot/export_templates/4.2.2.stable/android_debug.apk"'
+          )
           txt += (
               f'\nkeystore/debug="{home}/.android/debug.keystore"\n'
               'keystore/debug_user="androiddebugkey"\n'
@@ -68,8 +72,8 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p loom/export/android
-          ls -la "$HOME/.local/share/godot/export_templates/4.2.2.stable/" || true
-          echo "ANDROID_HOME=${ANDROID_HOME:-} JAVA_HOME=${JAVA_HOME:-}"
+          ls /usr/local/lib/android/sdk/build-tools/ || true
+          cat "$HOME/.config/godot/editor_settings-4.2.tres"
           godot --headless --verbose --path loom --export-debug "Android" "export/android/loom.apk"
           ls -lh loom/export/android/loom.apk
 
